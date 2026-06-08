@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Air Design - Material M3</title>
+  
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+
+  <style>
+    :root {
+      /* Palette Material Design 3 Expressive (Tons vibrants) */
+      --md-primary: #6750A4;
+      --md-primary-container: #EADDFF;
+      --md-on-primary-container: #21005D;
+      --md-surface: #FEF7FF;
+      --md-surface-container: #F3EDF7;
+      --md-outline: #79747E;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--md-surface);
+      display: flex;
+      flex-direction: column;
+      hheight: 100vh;
+      overflow: hidden;
+    }
+
+    /* Barre supérieure */
+    header {
+      background-color: var(--md-surface-container);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--md-outline);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--md-primary);
+    }
+
+    /* Layout principal */
+    .main-layout {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 60px);
+    }
+
+    /* Rail de Navigation (Style M3 Expressive : très arrondi) */
+    .nav-rail {
+      background-color: var(--md-surface-container);
+      width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 16px;
+      gap: 20px;
+    }
+
+    .btn-expressive {
+      background-color: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border: none;
+      width: 56px;
+      height: 56px;
+      border-radius: 24px; /* Arrondi prononcé M3 Expressive */
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: all 0.2s ease;
+    }
+
+    .btn-expressive:hover {
+      border-radius: 16px; /* Animation de forme au survol */
+      transform: scale(1.05);
+    }
+
+    /* Zone de travail */
+    .workspace {
+      flex: 1;
+      background-color: #EDE8F5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .canvas-wrapper {
+      box-shadow: 0px 10px 30px rgba(0,0,0,0.1);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app">
+    <header>
+      <h1>Air Design</h1>
+      <button @click="exportPNG" class="btn-expressive" style="width: auto; height: auto; padding: 10px 20px; border-radius: 100px;">
+        <span class="material-symbols-rounded" style="margin-right: 8px;">download</span> Exporter
+      </button>
+    </header>
+
+    <div class="main-layout">
+      <nav class="nav-rail">
+        <button class="btn-expressive" @click="addText" title="Ajouter du texte">
+          <span class="material-symbols-rounded">text_fields</span>
+        </button>
+        <button class="btn-expressive" @click="addShape" title="Ajouter une forme">
+          <span class="material-symbols-rounded">category</span>
+        </button>
+        <button class="btn-expressive" @click="clearCanvas" title="Tout effacer" style="background-color: #FFD8E4; color: #410015;">
+          <span class="material-symbols-rounded">delete</span>
+        </button>
+      </nav>
+
+      <main class="workspace">
+        <div class="canvas-wrapper">
+          <canvas id="airCanvas"></canvas>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, onMounted } = Vue;
+
+    createApp({
+      setup() {
+        let canvas;
+
+        onMounted(() => {
+          // Initialisation du moteur graphique surpuissant Fabric.js
+          canvas = new fabric.Canvas('airCanvas', {
+            width: 600,
+            height: 400,
+            backgroundColor: '#ffffff'
+          });
+
+          // Ajout d'un élément de bienvenue
+          const welcomeText = new fabric.IText('Air Design', {
+            left: 200,
+            top: 170,
+            fontFamily: 'Plus Jakarta Sans',
+            fontWeight: 'bold',
+            fill: '#6750A4',
+            fontSize: 40
+          });
+          canvas.add(welcomeText);
+        });
+
+        // Fonctions de l'application
+        const addText = () => {
+          const text = new fabric.IText('Double-cliquez', {
+            left: 100,
+            top: 100,
+            fontFamily: 'Plus Jakarta Sans',
+            fill: '#333333'
+          });
+          canvas.add(text);
+          canvas.setActiveObject(text);
+        };
+
+        const addShape = () => {
+          // Rectangle au style arrondi M3
+          const rect = new fabric.Rect({
+            left: 150,
+            top: 150,
+            fill: '#EADDFF',
+            width: 120,
+            height: 120,
+            rx: 24, /* Coins arrondis Expressive */
+            ry: 24
+          });
+          canvas.add(rect);
+          canvas.setActiveObject(rect);
+        };
+
+        const clearCanvas = () => {
+          if(confirm("Voulez-vous tout effacer ?")) {
+            canvas.clear();
+            canvas.setBackgroundColor('#ffffff', canvas.renderAll.bind(canvas));
+          }
+        };
+
+        const exportPNG = () => {
+          const dataURL = canvas.toDataURL({
+            format: 'png',
+            quality: 1
+          });
+          const link = document.createElement('a');
+          link.download = 'air-design.png';
+          link.href = dataURL;
+          link.click();
+        };
+
+        return {
+          addText,
+          addShape,
+          clearCanvas,
+          exportPNG
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
