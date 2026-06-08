@@ -3,22 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Air Design - Material M3</title>
+  <title>Air Design - Éditeur Pro</title>
   
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Space+Grotesk:wght@700&family=Pacifico&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
 
   <style>
     :root {
-      /* Palette Material Design 3 Expressive (Tons vibrants) */
+      /* Palette Material Design 3 Expressive */
       --md-primary: #6750A4;
       --md-primary-container: #EADDFF;
       --md-on-primary-container: #21005D;
       --md-surface: #FEF7FF;
       --md-surface-container: #F3EDF7;
+      --md-surface-container-high: #EAE2F2;
       --md-outline: #79747E;
+      --md-error: #B3261E;
     }
 
     body {
@@ -27,78 +29,169 @@
       background-color: var(--md-surface);
       display: flex;
       flex-direction: column;
-      hheight: 100vh;
+      height: 100vh;
       overflow: hidden;
     }
 
-    /* Barre supérieure */
+    /* Barre d'outils supérieure */
     header {
       background-color: var(--md-surface-container);
-      padding: 12px 24px;
+      padding: 8px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid var(--md-outline);
+      height: 56px;
+      box-sizing: border-box;
     }
 
-    header h1 {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 {
       margin: 0;
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 800;
       color: var(--md-primary);
     }
 
-    /* Layout principal */
+    /* Actions globales */
+    .global-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Layout Principal */
     .main-layout {
       display: flex;
       flex: 1;
-      height: calc(100vh - 60px);
+      height: calc(100vh - 56px);
     }
 
-    /* Rail de Navigation (Style M3 Expressive : très arrondi) */
-    .nav-rail {
+    /* Panneau de gauche : Ajout d'éléments */
+    .sidebar-left {
+      width: 260px;
       background-color: var(--md-surface-container);
-      width: 90px;
+      border-right: 1px solid var(--md-outline);
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      padding-top: 16px;
-      gap: 20px;
+      gap: 16px;
+      box-sizing: border-box;
     }
 
-    .btn-expressive {
-      background-color: var(--md-primary-container);
-      color: var(--md-on-primary-container);
-      border: none;
-      width: 56px;
-      height: 56px;
-      border-radius: 24px; /* Arrondi prononcé M3 Expressive */
-      cursor: pointer;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      transition: all 0.2s ease;
+    .sidebar-section h3 {
+      margin: 0 0 10px 0;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--md-outline);
     }
 
-    .btn-expressive:hover {
-      border-radius: 16px; /* Animation de forme au survol */
-      transform: scale(1.05);
+    .grid-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
     }
 
-    /* Zone de travail */
+    /* Zone centrale de travail */
     .workspace {
       flex: 1;
       background-color: #EDE8F5;
       display: flex;
       justify-content: center;
       align-items: center;
-      position: relative;
+      overflow: auto;
+      padding: 20px;
     }
 
     .canvas-wrapper {
-      box-shadow: 0px 10px 30px rgba(0,0,0,0.1);
-      border-radius: 12px;
+      box-shadow: 0px 12px 36px rgba(0,0,0,0.15);
+      border-radius: 8px;
       overflow: hidden;
+    }
+
+    /* Panneau de droite : Propriétés contextuelles */
+    .sidebar-right {
+      width: 280px;
+      background-color: var(--md-surface-container);
+      border-left: 1px solid var(--md-outline);
+      padding: 16px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Composants Style M3 Expressive */
+    .btn-m3 {
+      background-color: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border: none;
+      padding: 12px 16px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-m3:hover {
+      border-radius: 12px;
+      filter: brightness(0.95);
+    }
+
+    .btn-m3-out {
+      background: none;
+      border: 1px solid var(--md-outline);
+      color: var(--md-primary);
+    }
+
+    .btn-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      padding: 0;
+    }
+
+    /* Formulaires */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--md-outline);
+      background: white;
+      font-family: inherit;
+    }
+
+    .color-pickers {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="color"] {
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -106,110 +199,284 @@
 
   <div id="app">
     <header>
-      <h1>Air Design</h1>
-      <button @click="exportPNG" class="btn-expressive" style="width: auto; height: auto; padding: 10px 20px; border-radius: 100px;">
-        <span class="material-symbols-rounded" style="margin-right: 8px;">download</span> Exporter
-      </button>
+      <div class="brand">
+        <span class="material-symbols-rounded" style="color: var(--md-primary);">cloud</span>
+        <h1>Air Design <span style="font-size: 12px; font-weight: 400; color: var(--md-outline);">Éditeur</span></h1>
+      </div>
+      <div class="global-actions">
+        <button class="btn-m3 btn-m3-out" @click="clearCanvas" style="color: var(--md-error); border-color: var(--md-error);">
+          <span class="material-symbols-rounded">delete</span> Vider
+        </button>
+        <button class="btn-m3" @click="exportPNG">
+          <span class="material-symbols-rounded">download</span> Exporter PNG
+        </button>
+      </div>
     </header>
 
     <div class="main-layout">
-      <nav class="nav-rail">
-        <button class="btn-expressive" @click="addText" title="Ajouter du texte">
-          <span class="material-symbols-rounded">text_fields</span>
-        </button>
-        <button class="btn-expressive" @click="addShape" title="Ajouter une forme">
-          <span class="material-symbols-rounded">category</span>
-        </button>
-        <button class="btn-expressive" @click="clearCanvas" title="Tout effacer" style="background-color: #FFD8E4; color: #410015;">
-          <span class="material-symbols-rounded">delete</span>
-        </button>
-      </nav>
+      
+      <aside class="sidebar-left">
+        <div class="sidebar-section">
+          <h3>Ajouter des formes</h3>
+          <div class="grid-buttons">
+            <button class="btn-m3 btn-m3-out" @click="addRectangle"><span class="material-symbols-rounded">rectangle</span>Rectangle</button>
+            <button class="btn-m3 btn-m3-out" @click="addCircle"><span class="material-symbols-rounded">circle</span>Cercle</button>
+            <button class="btn-m3 btn-m3-out" @click="addTriangle"><span class="material-symbols-rounded">change_history</span>Triangle</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>Ajouter du texte</h3>
+          <button class="btn-m3 btn-m3-out" @click="addText" style="width: 100%;">
+            <span class="material-symbols-rounded">text_fields</span> Zone de texte
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>Dimensions du fond</h3>
+          <div class="grid-buttons">
+            <div class="control-group">
+              <label>Largeur</label>
+              <input type="number" v-model="canvasWidth" @input="updateCanvasSize">
+            </div>
+            <div class="control-group">
+              <label>Hauteur</label>
+              <input type="number" v-model="canvasHeight" @input="updateCanvasSize">
+            </div>
+          </div>
+          <div class="control-group" style="margin-top: 10px;">
+            <label>Couleur de fond</label>
+            <input type="color" v-model="canvasBgColor" @input="updateCanvasBg">
+          </div>
+        </div>
+      </aside>
 
       <main class="workspace">
         <div class="canvas-wrapper">
           <canvas id="airCanvas"></canvas>
         </div>
       </main>
+
+      <aside class="sidebar-right">
+        <h3 style="margin: 0; font-size: 16px; color: var(--md-primary);">Options de l'élément</h3>
+        
+        <div v-if="selectedObject">
+          <div class="control-group">
+            <label>Couleur de remplissage</label>
+            <div class="color-pickers">
+              <input type="color" :value="objectColor" @input="changeColor">
+              <span>{{ objectColor }}</span>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-top: 10px;">
+            <label>Ordre des calques</label>
+            <div class="grid-buttons">
+              <button class="btn-m3 btn-m3-out btn-icon" @click="bringForward" title="Avancer d'un calque"><span class="material-symbols-rounded">flip_to_front</span></button>
+              <button class="btn-m3 btn-m3-out btn-icon" @click="sendBackwards" title="Reculer d'un calque"><span class="material-symbols-rounded">flip_to_back</span></button>
+            </div>
+          </div>
+
+          <div v-if="isText" style="margin-top: 15px; display: flex; flex-direction: column; gap: 12px;">
+            <div class="control-group">
+              <label>Police de caractère</label>
+              <select :value="objectFont" @change="changeFont">
+                <option value="Plus Jakarta Sans">Jakarta (Moderne)</option>
+                <option value="Space Grotesk">Grotesk (Tech/Expressive)</option>
+                <option value="Pacifico">Pacifico (Manuscrit)</option>
+                <option value="Arial">Arial (Classique)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label>Style de texte</label>
+              <div style="display: flex; gap: 8px;">
+                <button class="btn-m3 btn-m3-out btn-icon" @click="toggleBold" title="Gras"><span class="material-symbols-rounded">format_bold</span></button>
+                <button class="btn-m3 btn-m3-out btn-icon" @click="toggleItalic" title="Italique"><span class="material-symbols-rounded">format_italic</span></button>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-m3" @click="deleteSelected" style="background-color: #FFD8E4; color: #410015; margin-top: 30px; width: 100%;">
+            <span class="material-symbols-rounded">delete_forever</span> Supprimer l'élément
+          </button>
+        </div>
+
+        <div v-else style="color: var(--md-outline); font-style: italic; text-align: center; margin-top: 40px;">
+          Sélectionnez un élément sur le canvas pour le modifier.
+        </div>
+      </aside>
+
     </div>
   </div>
 
   <script>
-    const { createApp, onMounted } = Vue;
+    const { createApp, ref, onMounted } = Vue;
 
     createApp({
       setup() {
         let canvas;
+        const selectedObject = ref(null);
+        const isText = ref(false);
+        const objectColor = ref('#6750A4');
+        const objectFont = ref('Plus Jakarta Sans');
+        
+        // Tailles par défaut (Format Réseau Social / Carte)
+        const canvasWidth = ref(800);
+        const canvasHeight = ref(500);
+        const canvasBgColor = ref('#ffffff');
 
         onMounted(() => {
-          // Initialisation du moteur graphique surpuissant Fabric.js
           canvas = new fabric.Canvas('airCanvas', {
-            width: 600,
-            height: 400,
-            backgroundColor: '#ffffff'
+            width: canvasWidth.value,
+            height: canvasHeight.value,
+            backgroundColor: canvasBgColor.value
           });
 
-          // Ajout d'un élément de bienvenue
-          const welcomeText = new fabric.IText('Air Design', {
-            left: 200,
-            top: 170,
-            fontFamily: 'Plus Jakarta Sans',
-            fontWeight: 'bold',
-            fill: '#6750A4',
-            fontSize: 40
-          });
-          canvas.add(welcomeText);
+          // Écouteurs d'événements pour la sélection
+          canvas.on('selection:created', (e) => updateSelection(e.selected[0]));
+          canvas.on('selection:updated', (e) => updateSelection(e.selected[0]));
+          canvas.on('selection:cleared', () => { selectedObject.value = null; });
+
+          // Ajout d'une forme de démo au lancement
+          addRectangle();
         });
 
-        // Fonctions de l'application
-        const addText = () => {
-          const text = new fabric.IText('Double-cliquez', {
-            left: 100,
-            top: 100,
-            fontFamily: 'Plus Jakarta Sans',
-            fill: '#333333'
-          });
-          canvas.add(text);
-          canvas.setActiveObject(text);
+        const updateSelection = (obj) => {
+          selectedObject.value = obj;
+          objectColor.value = obj.fill;
+          isText.value = obj.type === 'i-text';
+          if (isText.value) {
+            objectFont.value = obj.fontFamily;
+          }
         };
 
-        const addShape = () => {
-          // Rectangle au style arrondi M3
+        // Fonctions de création
+        const addRectangle = () => {
           const rect = new fabric.Rect({
-            left: 150,
-            top: 150,
-            fill: '#EADDFF',
-            width: 120,
-            height: 120,
-            rx: 24, /* Coins arrondis Expressive */
-            ry: 24
+            left: 100, top: 100,
+            fill: '#6750A4', width: 150, height: 100,
+            rx: 16, ry: 16 // Coins arrondis M3 Expressive
           });
           canvas.add(rect);
           canvas.setActiveObject(rect);
         };
 
+        const addCircle = () => {
+          const circle = new fabric.Circle({
+            left: 150, top: 150,
+            fill: '#EADDFF', radius: 60
+          });
+          canvas.add(circle);
+          canvas.setActiveObject(circle);
+        };
+
+        const addTriangle = () => {
+          const tri = new fabric.Triangle({
+            left: 200, top: 200,
+            fill: '#333333', width: 120, height: 120
+          });
+          canvas.add(tri);
+          canvas.setActiveObject(tri);
+        };
+
+        const addText = () => {
+          const text = new fabric.IText('Texte éditable', {
+            left: 120, top: 120,
+            fontFamily: 'Plus Jakarta Sans',
+            fontSize: 32,
+            fill: '#000000'
+          });
+          canvas.add(text);
+          canvas.setActiveObject(text);
+        };
+
+        // Modifications des propriétés
+        const changeColor = (e) => {
+          const color = e.target.value;
+          objectColor.value = color;
+          if (canvas.getActiveObject()) {
+            canvas.getActiveObject().set('fill', color);
+            canvas.renderAll();
+          }
+        };
+
+        const changeFont = (e) => {
+          const font = e.target.value;
+          objectFont.value = font;
+          if (canvas.getActiveObject() && isText.value) {
+            canvas.getActiveObject().set('fontFamily', font);
+            canvas.renderAll();
+          }
+        };
+
+        const toggleBold = () => {
+          const obj = canvas.getActiveObject();
+          if (obj && isText.value) {
+            const isBold = obj.fontWeight === 'bold';
+            obj.set('fontWeight', isBold ? 'normal' : 'bold');
+            canvas.renderAll();
+          }
+        };
+
+        const toggleItalic = () => {
+          const obj = canvas.getActiveObject();
+          if (obj && isText.value) {
+            const isItalic = obj.fontStyle === 'italic';
+            obj.set('fontStyle', isItalic ? 'normal' : 'italic');
+            canvas.renderAll();
+          }
+        };
+
+        // Calques & Gestion
+        const bringForward = () => {
+          const obj = canvas.getActiveObject();
+          if(obj) { canvas.bringForward(obj); canvas.renderAll(); }
+        };
+
+        const sendBackwards = () => {
+          const obj = canvas.getActiveObject();
+          if(obj) { canvas.sendBackwards(obj); canvas.renderAll(); }
+        };
+
+        const deleteSelected = () => {
+          const obj = canvas.getActiveObject();
+          if(obj) { canvas.remove(obj); canvas.discardActiveObject(); canvas.renderAll(); }
+        };
+
+        // Configuration du Canvas
+        const updateCanvasSize = () => {
+          canvas.setWidth(canvasWidth.value);
+          canvas.setHeight(canvasHeight.value);
+          canvas.renderAll();
+        };
+
+        const updateCanvasBg = () => {
+          canvas.setBackgroundColor(canvasBgColor.value, canvas.renderAll.bind(canvas));
+        };
+
         const clearCanvas = () => {
-          if(confirm("Voulez-vous tout effacer ?")) {
+          if(confirm("Tout effacer ?")) {
             canvas.clear();
-            canvas.setBackgroundColor('#ffffff', canvas.renderAll.bind(canvas));
+            updateCanvasBg();
           }
         };
 
         const exportPNG = () => {
-          const dataURL = canvas.toDataURL({
-            format: 'png',
-            quality: 1
-          });
+          const dataURL = canvas.toDataURL({ format: 'png', quality: 1 });
           const link = document.createElement('a');
-          link.download = 'air-design.png';
+          link.download = 'air-design-chef-doeuvre.png';
           link.href = dataURL;
           link.click();
         };
 
         return {
-          addText,
-          addShape,
-          clearCanvas,
-          exportPNG
+          selectedObject, isText, objectColor, objectFont,
+          canvasWidth, canvasHeight, canvasBgColor,
+          addRectangle, addCircle, addTriangle, addText,
+          changeColor, changeFont, toggleBold, toggleItalic,
+          bringForward, sendBackwards, deleteSelected,
+          updateCanvasSize, updateCanvasBg, clearCanvas, exportPNG
         };
       }
     }).mount('#app');
