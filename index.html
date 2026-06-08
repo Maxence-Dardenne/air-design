@@ -1,485 +1,485 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" x-data="airDesignApp()" :class="{ 'dark': darkMode }">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Air Design - Éditeur Pro</title>
+  <title>Air Design — Studio Professionnel</title>
   
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/alpinejs" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Space+Grotesk:wght@700&family=Pacifico&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+          colors: {
+            apple: {
+              lime: '#ADFF2F',
+              lemon: '#FAFA33',
+              electric: '#CCFF00',
+              darkBg: '#0A0A0C',
+              darkSurface: '#16161A',
+              lightBg: '#F5F5F7',
+              lightSurface: '#FFFFFF'
+            }
+          }
+        }
+      }
+    }
+  </script>
 
   <style>
-    :root {
-      /* Palette Material Design 3 Expressive */
-      --md-primary: #6750A4;
-      --md-primary-container: #EADDFF;
-      --md-on-primary-container: #21005D;
-      --md-surface: #FEF7FF;
-      --md-surface-container: #F3EDF7;
-      --md-surface-container-high: #EAE2F2;
-      --md-outline: #79747E;
-      --md-error: #B3261E;
+    /* Effets de flou et transitions façon Apple OS */
+    .glassmorphism {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
     }
-
-    body {
-      margin: 0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: var(--md-surface);
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
+    .apple-gradient {
+      background: linear-gradient(135deg, #CCFF00 0%, #FAFA33 100%);
     }
-
-    /* Barre d'outils supérieure */
-    header {
-      background-color: var(--md-surface-container);
-      padding: 8px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--md-outline);
-      height: 56px;
-      box-sizing: border-box;
+    .text-apple-gradient {
+      background: linear-gradient(135deg, #ADFF2F 0%, #FAFA33 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--md-primary);
-    }
-
-    /* Actions globales */
-    .global-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    /* Layout Principal */
-    .main-layout {
-      display: flex;
-      flex: 1;
-      height: calc(100vh - 56px);
-    }
-
-    /* Panneau de gauche : Ajout d'éléments */
-    .sidebar-left {
-      width: 260px;
-      background-color: var(--md-surface-container);
-      border-right: 1px solid var(--md-outline);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      box-sizing: border-box;
-    }
-
-    .sidebar-section h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--md-outline);
-    }
-
-    .grid-buttons {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    /* Zone centrale de travail */
-    .workspace {
-      flex: 1;
-      background-color: #EDE8F5;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      overflow: auto;
-      padding: 20px;
-    }
-
-    .canvas-wrapper {
-      box-shadow: 0px 12px 36px rgba(0,0,0,0.15);
-      border-radius: 8px;
-      overflow: hidden;
-    }
-
-    /* Panneau de droite : Propriétés contextuelles */
-    .sidebar-right {
-      width: 280px;
-      background-color: var(--md-surface-container);
-      border-left: 1px solid var(--md-outline);
-      padding: 16px;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    /* Composants Style M3 Expressive */
-    .btn-m3 {
-      background-color: var(--md-primary-container);
-      color: var(--md-on-primary-container);
-      border: none;
-      padding: 12px 16px;
-      border-radius: 16px;
-      cursor: pointer;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: all 0.2s ease;
-    }
-
-    .btn-m3:hover {
-      border-radius: 12px;
-      filter: brightness(0.95);
-    }
-
-    .btn-m3-out {
-      background: none;
-      border: 1px solid var(--md-outline);
-      color: var(--md-primary);
-    }
-
-    .btn-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      padding: 0;
-    }
-
-    /* Formulaires */
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .control-group label {
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    select, input[type="text"], input[type="number"] {
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid var(--md-outline);
-      background: white;
-      font-family: inherit;
-    }
-
-    .color-pickers {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    input[type="color"] {
-      border: none;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      cursor: pointer;
-    }
+    /* Masquer les barres de défilement */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body>
+<body class="bg-apple-lightBg dark:bg-apple-darkBg text-neutral-900 dark:text-neutral-100 transition-colors duration-500 overflow-hidden font-sans">
 
-  <div id="app">
-    <header>
-      <div class="brand">
-        <span class="material-symbols-rounded" style="color: var(--md-primary);">cloud</span>
-        <h1>Air Design <span style="font-size: 12px; font-weight: 400; color: var(--md-outline);">Éditeur</span></h1>
+  <div x-if="showSplash" x-show="showSplash" x-transition:leave="transition ease-in duration-700 transform opacity-0 scale-105" 
+       class="fixed inset-0 z-50 flex flex-col items-center justify-content-center bg-apple-darkBg justify-center text-center">
+    <div class="relative space-y-6">
+      <div class="w-24 h-24 mx-auto rounded-3xl apple-gradient flex items-center justify-center shadow-[0_0_50px_rgba(204,255,0,0.4)] animate-bounce">
+        <span class="material-symbols-rounded text-black text-5xl font-bold">blur_on</span>
       </div>
-      <div class="global-actions">
-        <button class="btn-m3 btn-m3-out" @click="clearCanvas" style="color: var(--md-error); border-color: var(--md-error);">
-          <span class="material-symbols-rounded">delete</span> Vider
+      <h1 class="text-4xl font-extrabold tracking-tight text-white">Air Design</h1>
+      <p class="text-apple-electric font-medium tracking-widest text-xs uppercase">Futuristic Creative Engine</p>
+      <div class="w-16 h-1 bg-neutral-800 mx-auto rounded-full overflow-hidden">
+        <div class="h-full apple-gradient w-1/2 animate-pulse"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="h-screen flex flex-col relative">
+    
+    <header class="h-14 border-b border-neutral-200 dark:border-neutral-800 glassmorphism bg-apple-lightSurface/80 dark:bg-apple-darkSurface/80 px-4 flex items-center justify-between z-30">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl apple-gradient flex items-center justify-center shadow-md">
+          <span class="material-symbols-rounded text-black text-xl">blur_on</span>
+        </div>
+        <div>
+          <span class="font-extrabold text-sm tracking-tight">Air Design</span>
+          <span class="text-[10px] bg-apple-electric/20 text-neutral-800 dark:text-apple-electric px-1.5 py-0.5 rounded ml-2 font-mono">OS 1.0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 bg-neutral-200/50 dark:bg-neutral-800/50 p-1 rounded-xl">
+        <button @click="undo" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-neutral-700 transition" title="Annuler (Cmd+Z)">
+          <span class="material-symbols-rounded text-lg">undo</span>
         </button>
-        <button class="btn-m3" @click="exportPNG">
-          <span class="material-symbols-rounded">download</span> Exporter PNG
+        <button @click="redo" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-neutral-700 transition" title="Rétablir (Cmd+Y)">
+          <span class="material-symbols-rounded text-lg">redo</span>
         </button>
+        <div class="h-4 w-[1px] bg-neutral-300 dark:bg-neutral-700 mx-1"></div>
+        <button @click="toggleMode" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-neutral-700 transition">
+          <span class="material-symbols-rounded text-lg" x-text="darkMode ? 'light_mode' : 'dark_mode'"></span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2" x-data="{ openExport: false }">
+        <div class="relative">
+          <button @click="openExport = !openExport" class="apple-gradient text-black font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-lg shadow-apple-electric/20 hover:scale-[1.02] transition active:scale-[0.98]">
+            <span class="material-symbols-rounded text-sm font-bold">share</span> Partager / Exporter
+          </button>
+          <div x-show="openExport" @click.outside="openExport = false" x-transition class="absolute right-0 mt-2 w-48 bg-white dark:bg-apple-darkSurface border border-neutral-200 dark:border-neutral-800 rounded-2xl p-2 shadow-2xl z-40">
+            <button @click="exportAs('png')" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 flex justify-between"><span>Image PNG</span><span class="text-neutral-400">HQ</span></button>
+            <button @click="exportAs('jpeg')" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 flex justify-between"><span>Image JPG</span><span class="text-neutral-400">Web</span></button>
+            <button @click="exportAs('svg')" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 flex justify-between"><span>Vecteur SVG</span><span class="text-neutral-400">Code</span></button>
+            <button @click="exportPDF" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 flex justify-between"><span>Document PDF</span><span class="text-neutral-400">Print</span></button>
+          </div>
+        </div>
       </div>
     </header>
 
-    <div class="main-layout">
+    <div class="flex-1 flex overflow-hidden relative">
       
-      <aside class="sidebar-left">
-        <div class="sidebar-section">
-          <h3>Ajouter des formes</h3>
-          <div class="grid-buttons">
-            <button class="btn-m3 btn-m3-out" @click="addRectangle"><span class="material-symbols-rounded">rectangle</span>Rectangle</button>
-            <button class="btn-m3 btn-m3-out" @click="addCircle"><span class="material-symbols-rounded">circle</span>Cercle</button>
-            <button class="btn-m3 btn-m3-out" @click="addTriangle"><span class="material-symbols-rounded">change_history</span>Triangle</button>
-          </div>
-        </div>
-
-        <div class="sidebar-section">
-          <h3>Ajouter du texte</h3>
-          <button class="btn-m3 btn-m3-out" @click="addText" style="width: 100%;">
-            <span class="material-symbols-rounded">text_fields</span> Zone de texte
+      <nav class="w-20 bg-apple-lightSurface dark:bg-apple-darkSurface border-r border-neutral-200 dark:border-neutral-800 flex flex-col items-center py-3 gap-1 z-20 overflow-y-auto no-scrollbar">
+        <template x-for="tab in tabs">
+          <button @click="activeTab = (activeTab === tab.id ? null : tab.id)" 
+                  :class="activeTab === tab.id ? 'bg-apple-electric/10 text-apple-electric' : 'text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200'"
+                  class="w-16 h-16 rounded-xl flex flex-col items-center justify-center transition-all duration-300 relative group">
+            <span class="material-symbols-rounded text-2xl" :class="activeTab === tab.id ? 'fill-1' : ''" x-text="tab.icon"></span>
+            <span class="text-[9px] font-medium mt-1 tracking-tight" x-text="tab.label"></span>
+            <div class="absolute left-0 w-1 h-6 bg-apple-electric rounded-r-full transition-all" x-show="activeTab === tab.id"></div>
           </button>
+        </template>
+      </nav>
+
+      <div x-show="activeTab" x-transition:enter="transition ease-out duration-300 transform" x-transition:enter-start="-translate-x-full opacity-0" x-transition:leave="transition ease-in duration-200 transform" x-transition:leave-end="-translate-x-full opacity-0"
+           class="w-80 bg-white dark:bg-apple-darkSurface/90 border-r border-neutral-200 dark:border-neutral-800 glassmorphism p-4 z-10 flex flex-col h-full overflow-y-auto no-scrollbar">
+        
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-base capitalize" x-text="activeTab"></h2>
+          <button @click="activeTab = null" class="text-neutral-400 hover:text-neutral-600"><span class="material-symbols-rounded">close</span></button>
         </div>
 
-        <div class="sidebar-section">
-          <h3>Dimensions du fond</h3>
-          <div class="grid-buttons">
-            <div class="control-group">
-              <label>Largeur</label>
-              <input type="number" v-model="canvasWidth" @input="updateCanvasSize">
-            </div>
-            <div class="control-group">
-              <label>Hauteur</label>
-              <input type="number" v-model="canvasHeight" @input="updateCanvasSize">
+        <div class="flex-1 space-y-4">
+          <div x-show="activeTab === 'Texte'" class="space-y-2">
+            <button @click="addText('Heading')" class="w-full text-left p-3 border border-neutral-200 dark:border-neutral-800 rounded-xl font-bold text-lg hover:border-apple-electric transition">Ajouter un titre</button>
+            <button @click="addText('Body')" class="w-full text-left p-3 border border-neutral-200 dark:border-neutral-800 rounded-xl text-sm hover:border-apple-electric transition">Ajouter du texte de corps</button>
+          </div>
+
+          <div x-show="activeTab === 'Formes'" class="grid grid-cols-2 gap-2">
+            <button @click="addShape('rect')" class="p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl flex flex-col items-center gap-2 hover:border-apple-electric transition"><span class="material-symbols-rounded text-3xl">rectangle</span><span class="text-xs">Carré</span></button>
+            <button @click="addShape('circle')" class="p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl flex flex-col items-center gap-2 hover:border-apple-electric transition"><span class="material-symbols-rounded text-3xl">circle</span><span class="text-xs">Cercle</span></button>
+            <button @click="addShape('triangle')" class="p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl flex flex-col items-center gap-2 hover:border-apple-electric transition"><span class="material-symbols-rounded text-3xl">change_history</span><span class="text-xs">Triangle</span></button>
+          </div>
+
+          <div x-show="activeTab === 'Modèles'" class="space-y-3">
+            <template x-for="tpl in templates">
+              <div @click="loadTemplate(tpl)" class="border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden cursor-pointer hover:border-apple-electric transition">
+                <div class="h-24 bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center text-xs text-neutral-400" x-text="tpl.name"></div>
+              </div>
+            </template>
+          </div>
+
+          <div x-show="activeTab === 'Arrière-plans'" class="space-y-3">
+            <label class="text-xs font-semibold text-neutral-400">Couleur unie</label>
+            <input type="color" x-model="canvasBgColor" @input="updateCanvasBg" class="w-full h-10 rounded-xl cursor-pointer">
+            <label class="text-xs font-semibold text-neutral-400 block mt-2">Dégradés Préréglés</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button @click="setBgGradient('#CCFF00', '#FAFA33')" class="h-12 apple-gradient rounded-xl border border-white/20"></button>
+              <button @click="setBgGradient('#00F260', '#0575E6')" class="h-12 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-xl border border-white/20"></button>
             </div>
           </div>
-          <div class="control-group" style="margin-top: 10px;">
-            <label>Couleur de fond</label>
-            <input type="color" v-model="canvasBgColor" @input="updateCanvasBg">
+
+          <div x-show="['Projets', 'Photos', 'Icônes', 'Illustrations', 'Vidéo', 'Téléversements', 'Éléments', 'Paramètres'].includes(activeTab)" class="text-center py-8 text-xs text-neutral-400 space-y-2">
+            <span class="material-symbols-rounded text-4xl block">cloud_sync</span>
+            <p>Module connecté en local. Prêt pour couplage API externe.</p>
           </div>
         </div>
-      </aside>
+      </div>
 
-      <main class="workspace">
-        <div class="canvas-wrapper">
+      <main class="flex-1 bg-apple-lightBg dark:bg-neutral-900/60 p-8 flex items-center justify-center overflow-auto relative">
+        <div class="shadow-[0_24px_70px_rgba(0,0,0,0.15)] rounded-2xl overflow-hidden bg-white dark:bg-black transition-all">
           <canvas id="airCanvas"></canvas>
         </div>
       </main>
 
-      <aside class="sidebar-right">
-        <h3 style="margin: 0; font-size: 16px; color: var(--md-primary);">Options de l'élément</h3>
+      <aside class="w-72 bg-apple-lightSurface dark:bg-apple-darkSurface border-l border-neutral-200 dark:border-neutral-800 p-4 flex flex-col gap-5 z-20 overflow-y-auto no-scrollbar">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Inspecteur</h3>
         
-        <div v-if="selectedObject">
-          <div class="control-group">
-            <label>Couleur de remplissage</label>
-            <div class="color-pickers">
-              <input type="color" :value="objectColor" @input="changeColor">
-              <span>{{ objectColor }}</span>
+        <div x-show="!hasSelection" class="space-y-4">
+          <p class="text-xs text-neutral-400 italic">Aucun élément sélectionné. Paramètres du plan de travail :</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-semibold text-neutral-400">Largeur (px)</label>
+              <input type="number" x-model="canvasWidth" @input="resizeCanvas" class="w-full bg-neutral-100 dark:bg-neutral-800 p-2 text-xs rounded-xl border-none focus:ring-1 focus:ring-apple-electric">
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-neutral-400">Hauteur (px)</label>
+              <input type="number" x-model="canvasHeight" @input="resizeCanvas" class="w-full bg-neutral-100 dark:bg-neutral-800 p-2 text-xs rounded-xl border-none focus:ring-1 focus:ring-apple-electric">
+            </div>
+          </div>
+        </div>
+
+        <div x-show="hasSelection" class="space-y-4">
+          <div class="flex justify-between items-center bg-neutral-100 dark:bg-neutral-800 p-1.5 rounded-xl">
+            <button @click="toggleLock" class="p-2 hover:bg-white dark:hover:bg-neutral-700 rounded-lg flex items-center justify-center flex-1" :title="isLocked ? 'Déverrouiller' : 'Verrouiller'">
+              <span class="material-symbols-rounded text-sm" :class="isLocked ? 'text-red-500 font-bold' : ''" x-text="isLocked ? 'lock' : 'lock_open'"></span>
+            </button>
+            <button @click="deleteSelected" class="p-2 hover:bg-white dark:hover:bg-neutral-700 rounded-lg flex items-center justify-center flex-1 text-red-500">
+              <span class="material-symbols-rounded text-sm">delete</span>
+            </button>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[11px] font-semibold text-neutral-400">Teinte de l'élément</label>
+            <input type="color" x-model="selectedColor" @input="changeObjectColor" class="w-full h-8 rounded-lg cursor-pointer">
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold text-neutral-400 mb-1">
+                <span>Rotation</span><span x-text="selectedRotation + '°'"></span>
+              </div>
+              <input type="range" min="0" max="360" x-model="selectedRotation" @input="rotateObject" class="w-full accent-apple-electric">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold text-neutral-400 mb-1">
+                <span>Opacité</span><span x-text="Math.round(selectedOpacity * 100) + '%'"></span>
+              </div>
+              <input type="range" min="0" max="1" step="0.05" x-model="selectedOpacity" @input="opacityObject" class="w-full accent-apple-electric">
             </div>
           </div>
 
-          <div class="control-group" style="margin-top: 10px;">
-            <label>Ordre des calques</label>
-            <div class="grid-buttons">
-              <button class="btn-m3 btn-m3-out btn-icon" @click="bringForward" title="Avancer d'un calque"><span class="material-symbols-rounded">flip_to_front</span></button>
-              <button class="btn-m3 btn-m3-out btn-icon" @click="sendBackwards" title="Reculer d'un calque"><span class="material-symbols-rounded">flip_to_back</span></button>
-            </div>
-          </div>
-
-          <div v-if="isText" style="margin-top: 15px; display: flex; flex-direction: column; gap: 12px;">
-            <div class="control-group">
-              <label>Police de caractère</label>
-              <select :value="objectFont" @change="changeFont">
-                <option value="Plus Jakarta Sans">Jakarta (Moderne)</option>
-                <option value="Space Grotesk">Grotesk (Tech/Expressive)</option>
-                <option value="Pacifico">Pacifico (Manuscrit)</option>
-                <option value="Arial">Arial (Classique)</option>
+          <div x-show="isTextSelection" class="space-y-3 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+            <div>
+              <label class="text-[11px] font-semibold text-neutral-400">Police Apple Layout</label>
+              <select x-model="selectedFont" @change="changeFont" class="w-full bg-neutral-100 dark:bg-neutral-800 p-2 text-xs rounded-xl border-none">
+                <option value="Plus Jakarta Sans">Jakarta Standard</option>
+                <option value="Courier New">Monospace Code</option>
+                <option value="Georgia">Serif Elegant</option>
               </select>
             </div>
-
-            <div class="control-group">
-              <label>Style de texte</label>
-              <div style="display: flex; gap: 8px;">
-                <button class="btn-m3 btn-m3-out btn-icon" @click="toggleBold" title="Gras"><span class="material-symbols-rounded">format_bold</span></button>
-                <button class="btn-m3 btn-m3-out btn-icon" @click="toggleItalic" title="Italique"><span class="material-symbols-rounded">format_italic</span></button>
-              </div>
+            <div class="flex gap-1">
+              <button @click="toggleStyle('bold')" class="flex-1 p-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl text-xs font-bold">B</button>
+              <button @click="toggleStyle('italic')" class="flex-1 p-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl text-xs italic">I</button>
             </div>
           </div>
 
-          <button class="btn-m3" @click="deleteSelected" style="background-color: #FFD8E4; color: #410015; margin-top: 30px; width: 100%;">
-            <span class="material-symbols-rounded">delete_forever</span> Supprimer l'élément
-          </button>
-        </div>
-
-        <div v-else style="color: var(--md-outline); font-style: italic; text-align: center; margin-top: 40px;">
-          Sélectionnez un élément sur le canvas pour le modifier.
+          <div class="pt-4 border-t border-neutral-200 dark:border-neutral-800">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block mb-2">Pile des Calques</label>
+            <div class="flex gap-2">
+              <button @click="modifyLayer('up')" class="flex-1 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-xl text-xs flex items-center justify-center gap-1"><span class="material-symbols-rounded text-sm">arrow_upward</span>Monter</button>
+              <button @click="modifyLayer('down')" class="flex-1 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-xl text-xs flex items-center justify-center gap-1"><span class="material-symbols-rounded text-sm">arrow_downward</span>Descendre</button>
+            </div>
+          </div>
         </div>
       </aside>
-
     </div>
+
+    <footer class="h-7 border-t border-neutral-200 dark:border-neutral-800 glassmorphism bg-apple-lightSurface/50 dark:bg-apple-darkSurface/50 px-4 flex items-center justify-between text-[11px] font-medium text-neutral-400 z-30">
+      <div>Statut Moteur : <span class="text-green-500">Actif (60fps)</span></div>
+      <div>
+        Créé par <span class="text-neutral-900 dark:text-apple-electric font-semibold">Maxence Dardenne</span> — 
+        <a href="https://maxence-dardenne.github.io" target="_blank" class="hover:underline text-blue-500">maxence-dardenne.github.io</a>
+      </div>
+    </footer>
   </div>
 
   <script>
-    const { createApp, ref, onMounted } = Vue;
-
-    createApp({
-      setup() {
-        let canvas;
-        const selectedObject = ref(null);
-        const isText = ref(false);
-        const objectColor = ref('#6750A4');
-        const objectFont = ref('Plus Jakarta Sans');
+    function airDesignApp() {
+      return {
+        showSplash: true,
+        darkMode: true,
+        activeTab: null,
+        canvas: null,
         
-        // Tailles par défaut (Format Réseau Social / Carte)
-        const canvasWidth = ref(800);
-        const canvasHeight = ref(500);
-        const canvasBgColor = ref('#ffffff');
+        // États observés
+        hasSelection: false,
+        isTextSelection: false,
+        isLocked: false,
+        selectedColor: '#6750A4',
+        selectedRotation: 0,
+        selectedOpacity: 1,
+        selectedFont: 'Plus Jakarta Sans',
 
-        onMounted(() => {
-          canvas = new fabric.Canvas('airCanvas', {
-            width: canvasWidth.value,
-            height: canvasHeight.value,
-            backgroundColor: canvasBgColor.value
+        // Dimensions par défaut
+        canvasWidth: 800,
+        canvasHeight: 500,
+        canvasBgColor: '#FFFFFF',
+
+        // Historique
+        history: [],
+        historyIndex: -1,
+
+        tabs: [
+          { id: 'Projets', label: 'Projets', icon: 'folder_open' },
+          { id: 'Modèles', label: 'Modèles', icon: 'dashboard' },
+          { id: 'Texte', label: 'Texte', icon: 'title' },
+          { id: 'Photos', label: 'Photos', icon: 'image' },
+          { id: 'Icônes', label: 'Icônes', icon: 'sentiment_satisfied' },
+          { id: 'Formes', label: 'Formes', icon: 'category' },
+          { id: 'Illustrations', label: 'Illustrations', icon: 'draw' },
+          { id: 'Vidéo', label: 'Vidéos', icon: 'movie' },
+          { id: 'Téléversements', label: 'Téléversements', icon: 'cloud_upload' },
+          { id: 'Arrière-plans', label: 'Fonds', icon: 'texture' },
+          { id: 'Éléments', label: 'Éléments', icon: 'extension' },
+          { id: 'Paramètres', label: 'Paramètres', icon: 'settings' }
+        ],
+
+        templates: [
+          { name: 'Affiche Événement Lime', bg: '#CCFF00' },
+          { name: 'Miniature YouTube Synthwave', bg: '#16161A' }
+        ],
+
+        init() {
+          // Temporisation Splash Screen
+          setTimeout(() => { this.showSplash = false; }, 2000);
+
+          // Lancement Fabric Engine
+          this.canvas = new fabric.Canvas('airCanvas', {
+            width: this.canvasWidth,
+            height: this.canvasHeight,
+            backgroundColor: this.canvasBgColor,
+            preserveObjectStacking: true
           });
 
-          // Écouteurs d'événements pour la sélection
-          canvas.on('selection:created', (e) => updateSelection(e.selected[0]));
-          canvas.on('selection:updated', (e) => updateSelection(e.selected[0]));
-          canvas.on('selection:cleared', () => { selectedObject.value = null; });
+          // Écouteurs de sélections d'éléments
+          this.canvas.on('selection:created', (e) => this.syncSelection(e.selected[0]));
+          this.canvas.on('selection:updated', (e) => this.syncSelection(e.selected[0]));
+          this.canvas.on('selection:cleared', () => { this.hasSelection = false; });
+          this.canvas.on('object:modified', () => { this.saveHistory(); this.autoSave(); });
 
-          // Ajout d'une forme de démo au lancement
-          addRectangle();
-        });
+          // Injection d'un élément d'accueil
+          this.addText('Heading', 'Air Design Engine');
+          this.saveHistory();
+        },
 
-        const updateSelection = (obj) => {
-          selectedObject.value = obj;
-          objectColor.value = obj.fill;
-          isText.value = obj.type === 'i-text';
-          if (isText.value) {
-            objectFont.value = obj.fontFamily;
-          }
-        };
+        toggleMode() { this.darkMode = !this.darkMode; },
 
-        // Fonctions de création
-        const addRectangle = () => {
-          const rect = new fabric.Rect({
+        // Moteur de sélection & synchronisation
+        syncSelection(obj) {
+          this.hasSelection = true;
+          this.isTextSelection = obj.type === 'i-text';
+          this.selectedColor = obj.fill;
+          this.selectedRotation = Math.round(obj.angle || 0);
+          this.selectedOpacity = obj.opacity || 1;
+          this.isLocked = !obj.selectable;
+          if (this.isTextSelection) this.selectedFont = obj.fontFamily;
+        },
+
+        // Générateurs d'éléments graphique
+        addText(type, customText = 'Double-cliquez') {
+          const fontSize = type === 'Heading' ? 42 : 18;
+          const fontWeight = type === 'Heading' ? 'bold' : 'normal';
+          const text = new fabric.IText(customText, {
             left: 100, top: 100,
-            fill: '#6750A4', width: 150, height: 100,
-            rx: 16, ry: 16 // Coins arrondis M3 Expressive
+            fontFamily: 'Plus Jakarta Sans', fontSize: fontSize, fontWeight: fontWeight,
+            fill: this.darkMode ? '#FFFFFF' : '#000000'
           });
-          canvas.add(rect);
-          canvas.setActiveObject(rect);
-        };
+          this.canvas.add(text);
+          this.canvas.setActiveObject(text);
+          this.saveHistory();
+        },
 
-        const addCircle = () => {
-          const circle = new fabric.Circle({
-            left: 150, top: 150,
-            fill: '#EADDFF', radius: 60
+        addShape(shapeType) {
+          let shape;
+          const config = { left: 150, top: 150, fill: '#CCFF00', width: 120, height: 120, rx: 16, ry: 16 };
+          if (shapeType === 'rect') shape = new fabric.Rect(config);
+          if (shapeType === 'circle') shape = new fabric.Circle({ ...config, radius: 60 });
+          if (shapeType === 'triangle') shape = new fabric.Triangle(config);
+          
+          this.canvas.add(shape);
+          this.canvas.setActiveObject(shape);
+          this.saveHistory();
+        },
+
+        // Modification de propriétés
+        changeObjectColor() {
+          const obj = this.canvas.getActiveObject();
+          if(obj) { obj.set('fill', this.selectedColor); this.canvas.renderAll(); }
+        },
+        rotateObject() {
+          const obj = this.canvas.getActiveObject();
+          if(obj) { obj.set('angle', parseInt(this.selectedRotation)); this.canvas.renderAll(); }
+        },
+        opacityObject() {
+          const obj = this.canvas.getActiveObject();
+          if(obj) { obj.set('opacity', parseFloat(this.selectedOpacity)); this.canvas.renderAll(); }
+        },
+        changeFont() {
+          const obj = this.canvas.getActiveObject();
+          if(obj && this.isTextSelection) { obj.set('fontFamily', this.selectedFont); this.canvas.renderAll(); }
+        },
+        toggleStyle(style) {
+          const obj = this.canvas.getActiveObject();
+          if (obj && this.isTextSelection) {
+            if(style === 'bold') obj.set('fontWeight', obj.fontWeight === 'bold' ? 'normal' : 'bold');
+            if(style === 'italic') obj.set('fontStyle', obj.fontStyle === 'italic' ? 'normal' : 'italic');
+            this.canvas.renderAll();
+          }
+        },
+        toggleLock() {
+          const obj = this.canvas.getActiveObject();
+          if(obj) {
+            this.isLocked = !this.isLocked;
+            obj.set({ hasControls: !this.isLocked, lockMovementX: this.isLocked, lockMovementY: this.isLocked, selectable: !this.isLocked });
+            this.canvas.discardActiveObject().renderAll();
+          }
+        },
+        deleteSelected() {
+          const obj = this.canvas.getActiveObject();
+          if(obj) { this.canvas.remove(obj); this.canvas.discardActiveObject().renderAll(); this.saveHistory(); }
+        },
+
+        // Calques
+        modifyLayer(dir) {
+          const obj = this.canvas.getActiveObject();
+          if(!obj) return;
+          if(dir === 'up') this.canvas.bringForward(obj);
+          if(dir === 'down') this.canvas.sendBackwards(obj);
+          this.canvas.renderAll();
+          this.saveHistory();
+        },
+
+        // Espace Canvas & Fonds
+        resizeCanvas() {
+          this.canvas.setWidth(parseInt(this.canvasWidth));
+          this.canvas.setHeight(parseInt(this.canvasHeight));
+          this.canvas.renderAll();
+        },
+        updateCanvasBg() {
+          this.canvas.setBackgroundColor(this.canvasBgColor, this.canvas.renderAll.bind(this.canvas));
+        },
+        setBgGradient(c1, c2) {
+          const grad = new fabric.Gradient({
+            type: 'linear',
+            coords: { x1: 0, y1: 0, x2: this.canvas.width, y2: this.canvas.height },
+            colorStops: [{ offset: 0, color: c1 }, { offset: 1, color: c2 }]
           });
-          canvas.add(circle);
-          canvas.setActiveObject(circle);
-        };
+          this.canvas.setBackgroundColor(grad, this.canvas.renderAll.bind(this.canvas));
+        },
+        clearCanvas() {
+          if(confirm("Effacer le plan de travail ?")) { this.canvas.clear(); this.updateCanvasBg(); this.saveHistory(); }
+        },
 
-        const addTriangle = () => {
-          const tri = new fabric.Triangle({
-            left: 200, top: 200,
-            fill: '#333333', width: 120, height: 120
-          });
-          canvas.add(tri);
-          canvas.setActiveObject(tri);
-        };
-
-        const addText = () => {
-          const text = new fabric.IText('Texte éditable', {
-            left: 120, top: 120,
-            fontFamily: 'Plus Jakarta Sans',
-            fontSize: 32,
-            fill: '#000000'
-          });
-          canvas.add(text);
-          canvas.setActiveObject(text);
-        };
-
-        // Modifications des propriétés
-        const changeColor = (e) => {
-          const color = e.target.value;
-          objectColor.value = color;
-          if (canvas.getActiveObject()) {
-            canvas.getActiveObject().set('fill', color);
-            canvas.renderAll();
+        // Système Historique Illimité
+        saveHistory() {
+          if (!this.canvas) return;
+          const state = JSON.stringify(this.canvas.toDatalessJSON());
+          if (this.historyIndex < this.history.length - 1) {
+            this.history = this.history.slice(0, this.historyIndex + 1);
           }
-        };
-
-        const changeFont = (e) => {
-          const font = e.target.value;
-          objectFont.value = font;
-          if (canvas.getActiveObject() && isText.value) {
-            canvas.getActiveObject().set('fontFamily', font);
-            canvas.renderAll();
+          this.history.push(state);
+          this.historyIndex++;
+        },
+        undo() {
+          if (this.historyIndex > 0) {
+            this.historyIndex--;
+            this.canvas.loadFromJSON(this.history[this.historyIndex], () => { this.canvas.renderAll(); });
           }
-        };
-
-        const toggleBold = () => {
-          const obj = canvas.getActiveObject();
-          if (obj && isText.value) {
-            const isBold = obj.fontWeight === 'bold';
-            obj.set('fontWeight', isBold ? 'normal' : 'bold');
-            canvas.renderAll();
+        },
+        redo() {
+          if (this.historyIndex < this.history.length - 1) {
+            this.historyIndex++;
+            this.canvas.loadFromJSON(this.history[this.historyIndex], () => { this.canvas.renderAll(); });
           }
-        };
+        },
 
-        const toggleItalic = () => {
-          const obj = canvas.getActiveObject();
-          if (obj && isText.value) {
-            const isItalic = obj.fontStyle === 'italic';
-            obj.set('fontStyle', isItalic ? 'normal' : 'italic');
-            canvas.renderAll();
-          }
-        };
+        // Sauvegarde Auto (Local Storage)
+        autoSave() {
+          localStorage.setItem('air_design_autosave', JSON.stringify(this.canvas.toDatalessJSON()));
+        },
 
-        // Calques & Gestion
-        const bringForward = () => {
-          const obj = canvas.getActiveObject();
-          if(obj) { canvas.bringForward(obj); canvas.renderAll(); }
-        };
-
-        const sendBackwards = () => {
-          const obj = canvas.getActiveObject();
-          if(obj) { canvas.sendBackwards(obj); canvas.renderAll(); }
-        };
-
-        const deleteSelected = () => {
-          const obj = canvas.getActiveObject();
-          if(obj) { canvas.remove(obj); canvas.discardActiveObject(); canvas.renderAll(); }
-        };
-
-        // Configuration du Canvas
-        const updateCanvasSize = () => {
-          canvas.setWidth(canvasWidth.value);
-          canvas.setHeight(canvasHeight.value);
-          canvas.renderAll();
-        };
-
-        const updateCanvasBg = () => {
-          canvas.setBackgroundColor(canvasBgColor.value, canvas.renderAll.bind(canvas));
-        };
-
-        const clearCanvas = () => {
-          if(confirm("Tout effacer ?")) {
-            canvas.clear();
-            updateCanvasBg();
-          }
-        };
-
-        const exportPNG = () => {
-          const dataURL = canvas.toDataURL({ format: 'png', quality: 1 });
+        // Moteur d'Exports Multi-formats Pro
+        exportAs(format) {
+          const dataURL = this.canvas.toDataURL({ format: format, quality: 1.0 });
           const link = document.createElement('a');
-          link.download = 'air-design-chef-doeuvre.png';
+          link.download = `air-design-masterpiece.${format}`;
           link.href = dataURL;
           link.click();
-        };
-
-        return {
-          selectedObject, isText, objectColor, objectFont,
-          canvasWidth, canvasHeight, canvasBgColor,
-          addRectangle, addCircle, addTriangle, addText,
-          changeColor, changeFont, toggleBold, toggleItalic,
-          bringForward, sendBackwards, deleteSelected,
-          updateCanvasSize, updateCanvasBg, clearCanvas, exportPNG
-        };
+        },
+        exportPDF() {
+          const { jsPDF } = window.jspdf;
+          const imgData = this.canvas.toDataURL({ format: 'png', quality: 1.0 });
+          const pdf = new jsPDF({ orientation: this.canvas.width > this.canvas.height ? 'l' : 'p', unit: 'px', format: [this.canvas.width, this.canvas.height] });
+          pdf.addImage(imgData, 'PNG', 0, 0, this.canvas.width, this.canvas.height);
+          pdf.save('air-design-production.pdf');
+        }
       }
-    }).mount('#app');
+    }
   </script>
 </body>
 </html>
