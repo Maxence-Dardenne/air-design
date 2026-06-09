@@ -3,458 +3,493 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Air Design 🍏 - Éditeur Graphique</title>
+    <title>Air Design 🍏 - Pro Studio</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* Style Apple sans liquid glass, basé sur des ombres subtiles et des arrondis nets */
-        .apple-blur {
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f5f5f7;
         }
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
+        /* Style du Dock macOS */
+        .mac-dock {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
         }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f1f5f9;
+        .apple-sidebar {
+            background-color: #ffffff;
+            border-left: 1px solid #e5e5ea;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 10px;
+        /* Customisation des poignées de redimensionnement Fabric pour faire plus propre */
+        .canvas-container {
+            margin: auto;
         }
         canvas {
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-            border-radius: 8px;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.06);
+            background-color: #ffffff;
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans h-screen flex flex-col m-0 overflow-hidden select-none">
+<body class="h-screen flex flex-col m-0 overflow-hidden select-none text-[#1d1d1f]">
 
-    <header class="bg-white/90 apple-blur border-b border-slate-200 px-6 py-3 flex justify-between items-center z-20 shadow-xs">
-        <div class="flex items-center space-x-3">
-            <span class="text-2xl animate-pulse">🍏</span>
-            <div>
-                <h1 class="text-lg font-bold tracking-tight text-slate-900">Air <span class="text-emerald-500">Design</span></h1>
-                <p class="text-xs text-slate-400 font-medium">Studio Créatif Statique</p>
+    <header class="h-12 bg-white/90 backdrop-blur-md border-b border-gray-200 px-6 flex justify-between items-center z-30">
+        <div class="flex items-center space-x-4">
+            <span class="text-xl">🍏</span>
+            <span class="font-semibold text-sm tracking-tight">Air Design</span>
+            <div class="hidden md:flex space-x-4 text-xs text-gray-500 font-medium pl-4 border-l border-gray-200">
+                <button onclick="clearCanvas()" class="hover:text-red-500 transition">Nouveau document</button>
+                <button onclick="undo()" class="hover:text-emerald-500 transition">Annuler</button>
+                <button onclick="redo()" class="hover:text-emerald-500 transition">Rétablir</button>
             </div>
         </div>
-
-        <div class="flex items-center space-x-2 bg-slate-100 p-1 rounded-full">
-            <button onclick="undo()" class="p-2 text-slate-600 hover:text-emerald-600 hover:bg-white rounded-full transition text-sm w-9 h-9" title="Annuler"><i class="fa-solid fa-rotate-left"></i></button>
-            <button onclick="redo()" class="p-2 text-slate-600 hover:text-emerald-600 hover:bg-white rounded-full transition text-sm w-9 h-9" title="Rétablir"><i class="fa-solid fa-rotate-right"></i></button>
-            <div class="w-px h-5 bg-slate-300 mx-1"></div>
-            <button onclick="clearCanvas()" class="p-2 text-red-500 hover:bg-red-50 rounded-full transition text-sm w-9 h-9" title="Tout effacer"><i class="fa-solid fa-trash-can"></i></button>
-        </div>
-
+        
         <div class="flex items-center space-x-3">
-            <div class="flex bg-slate-100 rounded-full p-1">
-                <button onclick="setCanvasSize(800, 800)" class="px-3 py-1 text-xs font-medium rounded-full bg-white shadow-xs text-slate-700">Carré (1:1)</button>
-                <button onclick="setCanvasSize(1200, 630)" class="px-3 py-1 text-xs font-medium rounded-full text-slate-600 hover:text-slate-900">Paysage</button>
-            </div>
-            <button onclick="exportPNG()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-medium text-sm rounded-full shadow-sm transition active:scale-95 flex items-center gap-2">
-                <i class="fa-solid fa-download"></i> Exporter
+            <select onchange="changeResolution(this.value)" class="bg-gray-100 text-xs font-medium px-3 py-1 rounded-full border-none focus:ring-2 focus:ring-emerald-400 outline-none">
+                <option value="square">Carré (800 x 800)</option>
+                <option value="hd" selected>Bannière HD (1200 x 675)</option>
+                <option value="story">Format Story (1080 x 1920)</option>
+            </select>
+            <button onclick="exportPNG()" class="px-4 py-1 bg-emerald-500 hover:bg-emerald-600 text-white font-medium text-xs rounded-full shadow-xs transition active:scale-95 flex items-center gap-1.5">
+                <i class="fa-solid fa-share"></i> Exporter
             </button>
         </div>
     </header>
 
-    <div class="flex flex-1 overflow-hidden">
+    <div class="flex flex-1 overflow-hidden relative">
         
-        <aside class="w-88 bg-white border-r border-slate-200 flex flex-col z-10 shadow-xs">
-            <div class="flex border-b border-slate-150 bg-slate-50/50 p-1 gap-1">
-                <button onclick="switchTab('elements')" id="tab-elements" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-white text-emerald-600 shadow-2xs transition">Éléments</button>
-                <button onclick="switchTab('pixabay')" id="tab-pixabay" class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition">Pixabay 📸</button>
-                <button onclick="switchTab('layers')" id="tab-layers" class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition">Calques</button>
+        <aside class="w-80 bg-white border-r border-gray-200 flex flex-col z-20">
+            <div class="flex border-b border-gray-100 p-2 gap-1 bg-gray-50">
+                <button onclick="switchLeftTab('pixabay')" id="tab-pixabay" class="flex-1 py-1.5 text-xs font-semibold rounded-full bg-white text-emerald-600 shadow-xs transition">Pixabay Images</button>
+                <button onclick="switchLeftTab('layers')" id="tab-layers" class="flex-1 py-1.5 text-xs font-semibold rounded-full text-gray-500 hover:text-gray-800 transition">Calques</button>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-6">
-                
-                <div id="content-elements" class="space-y-5">
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Typographie</h3>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button onclick="addText('Titre', 40, 'bold')" class="p-3 border border-slate-200 rounded-xl hover:border-emerald-400 text-left bg-slate-50/50 transition">
-                                <span class="text-lg font-bold block">Titre</span>
-                            </button>
-                            <button onclick="addText('Corps de texte', 18, 'normal')" class="p-3 border border-slate-200 rounded-xl hover:border-emerald-400 text-left bg-slate-50/50 transition">
-                                <span class="text-sm block">Corps</span>
-                            </button>
-                        </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div id="panel-pixabay" class="space-y-3">
+                    <div class="flex bg-gray-100 rounded-full p-1 border border-gray-200/50">
+                        <input type="text" id="search-input" placeholder="Rechercher des photos..." class="flex-1 bg-transparent px-3 py-1 text-xs outline-none">
+                        <button onclick="searchPixabay()" class="w-7 h-7 bg-emerald-500 text-white rounded-full flex items-center justify-center text-xs hover:bg-emerald-600"><i class="fa-solid fa-magnifying-glass"></i></button>
                     </div>
-
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Formes vectorielles</h3>
-                        <div class="grid grid-cols-4 gap-2">
-                            <button onclick="addShape('rect')" class="p-3 border border-slate-200 rounded-xl hover:bg-amber-50 hover:border-amber-400 transition text-center text-lg text-slate-700" title="Rectangle"><i class="fa-regular fa-square"></i></button>
-                            <button onclick="addShape('circle')" class="p-3 border border-slate-200 rounded-xl hover:bg-amber-50 hover:border-amber-400 transition text-center text-lg text-slate-700" title="Cercle"><i class="fa-regular fa-circle"></i></button>
-                            <button onclick="addShape('triangle')" class="p-3 border border-slate-200 rounded-xl hover:bg-amber-50 hover:border-amber-400 transition text-center text-lg text-slate-700" title="Triangle"><svg class="w-5 h-5 mx-auto stroke-current fill-none inline-block" viewBox="0 0 24 24"><polygon points="12,3 2,21 22,21" stroke-width="2"/></svg></button>
-                            <button onclick="toggleDrawMode()" id="draw-btn" class="p-3 border border-slate-200 rounded-xl hover:bg-emerald-50 hover:border-emerald-400 transition text-center text-lg text-slate-700" title="Mode Dessin Libre"><i class="fa-solid fa-pen-nib"></i></button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Importer un média</h3>
-                        <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 hover:border-emerald-400 transition">
-                            <div class="flex flex-col items-center justify-center pt-5 pb-6 text-slate-500">
-                                <i class="fa-solid fa-cloud-arrow-up text-xl mb-1 text-emerald-500"></i>
-                                <p class="text-xs font-medium">Glisser ou cliquer pour ajouter</p>
-                            </div>
-                            <input type="file" id="file-input" accept="image/*" class="hidden" />
-                        </label>
+                    <div id="pixabay-results" class="grid grid-cols-2 gap-2 overflow-y-auto max-h-[68vh]">
+                        <p class="text-center text-xs text-gray-400 col-span-2 py-8">Trouvez des visuels parfaits HD.</p>
                     </div>
                 </div>
 
-                <div id="content-pixabay" class="hidden space-y-4">
-                    <div class="flex gap-2">
-                        <input type="text" id="pixabay-query" placeholder="Rechercher des photos..." class="flex-1 px-3 py-2 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 border border-transparent">
-                        <button onclick="searchPixabay()" class="px-3 py-2 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 transition"><i class="fa-solid fa-magnifying-glass"></i></button>
-                    </div>
-                    <div id="pixabay-gallery" class="grid grid-cols-2 gap-2 max-h-[65vh] overflow-y-auto custom-scrollbar">
-                        <p class="text-xs text-slate-400 col-span-2 text-center py-4">Entrez un mot-clé pour explorer des millions d'images libres de droits.</p>
-                    </div>
-                </div>
-
-                <div id="content-layers" class="hidden space-y-2">
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Pile des objets</h3>
-                    <div id="layers-list" class="space-y-1">
-                        </div>
-                </div>
-
-            </div>
-
-            <div id="properties-panel" class="border-t border-slate-200 p-4 bg-amber-50/40 hidden">
-                <h4 class="text-xs font-bold text-amber-800 uppercase tracking-wider mb-3 flex items-center gap-1">
-                    <i class="fa-solid fa-sliders"></i> Propriétés de l'élément
-                </h4>
-                <div class="space-y-3 text-xs">
-                    <div class="flex justify-between items-center">
-                        <span class="text-slate-600 font-medium">Couleur :</span>
-                        <input type="color" id="prop-color" onchange="updateProperty('fill', this.value)" class="w-8 h-8 rounded-lg cursor-pointer border border-slate-300 bg-transparent">
-                    </div>
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-slate-600 font-medium">
-                            <span>Opacité :</span>
-                            <span id="opacity-val">100%</span>
-                        </div>
-                        <input type="range" id="prop-opacity" min="0" max="1" step="0.05" oninput="updateProperty('opacity', parseFloat(this.value)); document.getElementById('opacity-val').innerText = Math.round(this.value*100) + '%'" class="w-full accent-emerald-500">
-                    </div>
-                    <div class="grid grid-cols-4 gap-1 pt-1">
-                        <button onclick="changeOrder('bringToFront')" class="p-2 bg-white border border-slate-200 rounded-lg text-center hover:bg-slate-50" title="Mettre au premier plan"><i class="fa-solid fa-layer-group"></i>⬆</button>
-                        <button onclick="changeOrder('sendToBack')" class="p-2 bg-white border border-slate-200 rounded-lg text-center hover:bg-slate-50" title="Mettre au dernier plan"><i class="fa-solid fa-layer-group"></i>⬇</button>
-                        <button onclick="alignObject('center')" class="p-2 bg-white border border-slate-200 rounded-lg text-center hover:bg-slate-50" title="Centrer"><i class="fa-solid fa-crosshairs"></i></button>
-                        <button onclick="deleteSelected()" class="p-2 bg-red-50 border border-red-200 text-red-500 rounded-lg text-center hover:bg-red-100" title="Supprimer l'élément"><i class="fa-solid fa-trash"></i></button>
-                    </div>
+                <div id="panel-layers" class="hidden space-y-2">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Objets sur la scène</h3>
+                    <div id="layers-container" class="space-y-1"></div>
                 </div>
             </div>
         </aside>
 
-        <main class="flex-1 flex items-center justify-center bg-slate-100 p-8 overflow-auto relative">
-            <div id="canvas-container" class="relative">
+        <main class="flex-1 flex items-center justify-center p-12 bg-[#f5f5f7] overflow-auto pb-28">
+            <div id="canvas-wrapper">
                 <canvas id="canvas"></canvas>
             </div>
         </main>
+
+        <aside id="inspector-panel" class="w-72 apple-sidebar p-5 z-20 flex flex-col space-y-6">
+            <div>
+                <h2 class="font-bold text-sm text-gray-900 mb-1">Inspecteur</h2>
+                <p class="text-xs text-gray-400">Sélectionnez un élément pour le modifier.</p>
+            </div>
+            
+            <hr class="border-gray-100">
+
+            <div id="empty-state-properties" class="text-xs text-gray-400 space-y-4">
+                <div class="flex justify-between items-center">
+                    <span>Fond du plan :</span>
+                    <input type="color" id="canvas-bg-color" onchange="changeCanvasBackground(this.value)" value="#ffffff" class="w-8 h-8 rounded-full border border-gray-200 cursor-pointer bg-transparent">
+                </div>
+            </div>
+
+            <div id="active-properties" class="hidden space-y-5 text-xs">
+                <div id="prop-color-container" class="flex justify-between items-center">
+                    <span class="font-medium text-gray-600">Couleur de l'élément :</span>
+                    <input type="color" id="element-color" onchange="updateActiveProperty('fill', this.value)" class="w-8 h-8 rounded-full border border-gray-200 cursor-pointer bg-transparent">
+                </div>
+
+                <div id="text-properties" class="hidden space-y-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <span class="font-bold text-gray-400 uppercase tracking-wider block text-[10px]">Options Texte</span>
+                    <div class="flex gap-1 bg-white p-1 rounded-lg border border-gray-200 justify-between">
+                        <button onclick="toggleTextFormat('bold')" class="flex-1 py-1 font-bold hover:bg-gray-100 rounded">B</button>
+                        <button onclick="toggleTextFormat('italic')" class="flex-1 py-1 italic hover:bg-gray-100 rounded">I</button>
+                        <button onclick="toggleTextFormat('underline')" class="flex-1 py-1 underline hover:bg-gray-100 rounded">U</button>
+                    </div>
+                    <div class="flex gap-1 bg-white p-1 rounded-lg border border-gray-200 justify-between text-center text-xs">
+                        <button onclick="setTextAlign('left')" class="flex-1 py-1 hover:bg-gray-100 rounded"><i class="fa-solid fa-align-left"></i></button>
+                        <button onclick="setTextAlign('center')" class="flex-1 py-1 hover:bg-gray-100 rounded"><i class="fa-solid fa-align-center"></i></button>
+                        <button onclick="setTextAlign('right')" class="flex-1 py-1 hover:bg-gray-100 rounded"><i class="fa-solid fa-align-right"></i></button>
+                    </div>
+                </div>
+
+                <div id="image-properties" class="hidden space-y-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <span class="font-bold text-gray-400 uppercase tracking-wider block text-[10px]">Filtres Image</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="applyImageFilter('grayscale')" class="py-1 bg-white border border-gray-200 rounded hover:bg-gray-100">N&B</button>
+                        <button onclick="applyImageFilter('sepia')" class="py-1 bg-white border border-gray-200 rounded hover:bg-gray-100">Sepia</button>
+                        <button onclick="applyImageFilter('invert')" class="py-1 bg-white border border-gray-200 rounded hover:bg-gray-100">Inverser</button>
+                        <button onclick="applyImageFilter('blur')" class="py-1 bg-white border border-gray-200 rounded hover:bg-gray-100">Flou (+)</button>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex justify-between text-gray-600 font-medium">
+                        <span>Opacité :</span>
+                        <span id="opacity-label">100%</span>
+                    </div>
+                    <input type="range" id="element-opacity" min="0" max="1" step="0.05" oninput="updateActiveProperty('opacity', parseFloat(this.value)); document.getElementById('opacity-label').innerText = Math.round(this.value*100)+'%'" class="w-full accent-emerald-500">
+                </div>
+
+                <div class="space-y-2">
+                    <span class="font-medium text-gray-600 block">Disposition :</span>
+                    <div class="grid grid-cols-3 gap-1">
+                        <button onclick="arrangeLayer('front')" class="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-center" title="Premier plan"><i class="fa-solid fa-angles-up"></i></button>
+                        <button onclick="arrangeLayer('back')" class="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-center" title="Arrière plan"><i class="fa-solid fa-angles-down"></i></button>
+                        <button onclick="cloneSelected()" class="p-2 bg-amber-100 text-amber-800 hover:bg-amber-200 rounded-lg text-center" title="Dupliquer"><i class="fa-solid fa-copy"></i></button>
+                    </div>
+                    <button onclick="deleteActive()" class="w-full mt-2 p-2 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg font-medium text-center"><i class="fa-solid fa-trash"></i> Supprimer l'élément</button>
+                </div>
+            </div>
+        </aside>
+
+        <div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-40 mac-dock px-6 py-3 rounded-2xl flex items-center space-x-6">
+            <button onclick="addCustomText()" class="flex flex-col items-center group transition transform hover:-translate-y-1">
+                <div class="w-10 h-10 bg-amber-400 text-slate-900 rounded-xl flex items-center justify-center text-lg shadow-2xs group-hover:bg-amber-500"><i class="fa-solid fa-font"></i></div>
+                <span class="text-[10px] font-medium text-gray-500 mt-1">Texte</span>
+            </button>
+            <button onclick="addGeometry('rect')" class="flex flex-col items-center group transition transform hover:-translate-y-1">
+                <div class="w-10 h-10 bg-emerald-500 text-white rounded-xl flex items-center justify-center text-lg shadow-2xs group-hover:bg-emerald-600"><i class="fa-regular fa-square"></i></div>
+                <span class="text-[10px] font-medium text-gray-500 mt-1">Carré</span>
+            </button>
+            <button onclick="addGeometry('circle')" class="flex flex-col items-center group transition transform hover:-translate-y-1">
+                <div class="w-10 h-10 bg-emerald-500 text-white rounded-xl flex items-center justify-center text-lg shadow-2xs group-hover:bg-emerald-600"><i class="fa-regular fa-circle"></i></div>
+                <span class="text-[10px] font-medium text-gray-500 mt-1">Cercle</span>
+            </button>
+            <div class="w-px h-8 bg-gray-300"></div>
+            <label class="flex flex-col items-center group transition transform hover:-translate-y-1 cursor-pointer">
+                <div class="w-10 h-10 bg-gray-100 text-gray-700 border border-gray-200 rounded-xl flex items-center justify-center text-lg shadow-2xs group-hover:bg-gray-200"><i class="fa-solid fa-image"></i></div>
+                <span class="text-[10px] font-medium text-gray-500 mt-1">Importer</span>
+                <input type="file" id="local-upload" accept="image/*" class="hidden">
+            </label>
+        </div>
     </div>
 
     <script>
         let canvas;
-        let canvasWidth = 800;
-        let canvasHeight = 500;
-        
-        // Structure pour l'historique d'actions (Undo / Redo)
-        let stateHistory = [];
-        let mods = 0;
+        let historyStates = [];
+        let indexHistory = -1;
+
+        // Configurations résolutions de projet
+        const resConfig = {
+            square: { w: 800, h: 800 },
+            hd: { w: 1200, h: 675 },
+            story: { w: 1080, h: 1920 }
+        };
 
         window.onload = function() {
-            // Initialisation de Fabric.js sur le canvas HTML5
+            // Initialisation de la zone de création
             canvas = new fabric.Canvas('canvas', {
-                width: canvasWidth,
-                height: canvasHeight,
+                width: resConfig.hd.w,
+                height: resConfig.hd.h,
                 backgroundColor: '#ffffff',
                 preserveObjectStacking: true
             });
 
-            // Écouteurs d'événements de l'éditeur
-            canvas.on('object:modified', () => saveState());
-            canvas.on('object:added', () => { saveState(); updateLayersList(); });
-            canvas.on('object:removed', () => { saveState(); updateLayersList(); });
-            canvas.on('selection:created', (e) => showProperties(e.target));
-            canvas.on('selection:updated', (e) => showProperties(e.target));
-            canvas.on('selection:cleared', () => hideProperties());
+            // Personnalisation des contrôles d'édition (Style Apple)
+            fabric.Object.prototype.set({
+                cornerColor: '#10b981',
+                cornerStrokeColor: '#ffffff',
+                cornerSize: 9,
+                transparentCorners: false,
+                borderColor: '#10b981',
+                borderScaleFactor: 1.5
+            });
 
-            // Gestion de l'import de fichiers locaux
-            document.getElementById('file-input').addEventListener('change', function(e) {
+            // Événements d'interaction
+            canvas.on('object:modified', () => saveHistory());
+            canvas.on('object:added', () => { saveHistory(); refreshLayersList(); });
+            canvas.on('object:removed', () => { saveHistory(); refreshLayersList(); });
+            
+            canvas.on('selection:created', (e) => inspectElement(e.target));
+            canvas.on('selection:updated', (e) => inspectElement(e.target));
+            canvas.on('selection:cleared', () => clearInspector());
+
+            // Upload de fichier média local
+            document.getElementById('local-upload').addEventListener('change', function(e) {
                 let reader = new FileReader();
                 reader.onload = function(event) {
                     fabric.Image.fromURL(event.target.result, function(img) {
-                        img.scaleToWidth(250);
+                        img.scaleToWidth(300);
                         canvas.add(img);
-                        canvas.centerObject(img);
-                        canvas.setActiveObject(img);
-                        canvas.renderAll();
+                        canvas.centerObject(img).setActiveObject(img).renderAll();
                     });
                 }
                 reader.readAsDataURL(e.target.files[0]);
             });
 
-            // Initialiser le premier état de l'historique
-            saveState();
+            saveHistory();
         };
 
-        // GESTION DES FORMATS ET DIMENSIONS
-        function setCanvasSize(w, h) {
-            canvasWidth = w;
-            canvasHeight = h;
-            canvas.setWidth(w);
-            canvas.setHeight(h);
+        // GESTION RÉSOLUTIONS
+        function changeResolution(type) {
+            let config = resConfig[type];
+            canvas.setWidth(config.w);
+            canvas.setHeight(config.h);
             canvas.renderAll();
-            saveState();
+            saveHistory();
         }
 
-        // NAVIGATION ONGLETS LATÉRAUX
-        function switchTab(tabName) {
-            ['elements', 'pixabay', 'layers'].forEach(t => {
-                document.getElementById(`content-${t}`).classList.add('hidden');
-                document.getElementById(`tab-${t}`).className = "flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition";
+        function changeCanvasBackground(color) {
+            canvas.setBackgroundColor(color, canvas.renderAll.bind(canvas));
+            saveHistory();
+        }
+
+        // TABS GAUCHES
+        function switchLeftTab(tab) {
+            ['pixabay', 'layers'].forEach(t => {
+                document.getElementById(`panel-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).className = "flex-1 py-1.5 text-xs font-semibold rounded-full text-gray-500 hover:text-gray-800 transition";
             });
-            document.getElementById(`content-${tabName}`).classList.remove('hidden');
-            document.getElementById(`tab-${tabName}`).className = "flex-1 py-2 text-xs font-semibold rounded-lg bg-white text-emerald-600 shadow-2xs transition";
+            document.getElementById(`panel-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).className = "flex-1 py-1.5 text-xs font-semibold rounded-full bg-white text-emerald-600 shadow-xs transition";
         }
 
-        // AJOUT DE TEXTE
-        function addText(str, size, weight) {
-            let text = new fabric.IText(str, {
-                left: canvasWidth / 2 - 50,
-                top: canvasHeight / 2 - 20,
-                fontFamily: 'system-ui, -apple-system, sans-serif',
-                fill: '#0f172a',
-                fontSize: size,
-                fontWeight: weight,
-                cornerColor: '#10b981',
-                cornerStrokeColor: '#ffffff',
-                transparentCorners: false,
-                cornerSize: 8
+        // AJOUTS D'ÉLÉMENTS
+        function addCustomText() {
+            let txt = new fabric.IText('Nouveau texte', {
+                left: canvas.getWidth() / 2 - 60,
+                top: canvas.getHeight() / 2 - 15,
+                fontSize: 32,
+                fontFamily: 'system-ui, sans-serif',
+                fill: '#1d1d1f'
             });
-            canvas.add(text);
-            canvas.setActiveObject(text);
+            canvas.add(txt).setActiveObject(txt);
         }
 
-        // AJOUT DE FORMES GÉOMÉTRIQUES
-        function addShape(type) {
-            let shape;
-            let baseProps = {
-                left: canvasWidth / 2 - 50,
-                top: canvasHeight / 2 - 50,
-                fill: '#34d399',
-                stroke: '#059669',
-                strokeWidth: 0,
-                cornerColor: '#10b981',
-                transparentCorners: false
-            };
-
-            if (type === 'rect') {
-                shape = new fabric.Rect({ ...baseProps, width: 100, height: 100, rx: 8, ry: 8 });
-            } else if (type === 'circle') {
-                shape = new fabric.Circle({ ...baseProps, radius: 50 });
-            } else if (type === 'triangle') {
-                shape = new fabric.Triangle({ ...baseProps, width: 100, height: 100 });
-            }
-            canvas.add(shape);
-            canvas.setActiveObject(shape);
+        function addGeometry(shapeType) {
+            let obj;
+            let common = { left: canvas.getWidth()/2 - 50, top: canvas.getHeight()/2 - 50, fill: '#34d399' };
+            if(shapeType === 'rect') obj = new fabric.Rect({ ...common, width: 120, height: 120, rx: 12, ry: 12 });
+            if(shapeType === 'circle') obj = new fabric.Circle({ ...common, radius: 60 });
+            canvas.add(obj).setActiveObject(obj);
         }
 
-        // MODE DESSIN LIBRE
-        function toggleDrawMode() {
-            canvas.isDrawingMode = !canvas.isDrawingMode;
-            let btn = document.getElementById('draw-btn');
-            if(canvas.isDrawingMode) {
-                btn.className = "p-3 border rounded-xl bg-emerald-500 text-white transition text-center text-lg";
-                canvas.freeDrawingBrush.color = '#eab308'; // Trace jaune par défaut
-                canvas.freeDrawingBrush.width = 5;
-            } else {
-                btn.className = "p-3 border border-slate-200 rounded-xl hover:bg-emerald-50 hover:border-emerald-400 transition text-center text-lg text-slate-700";
-            }
-        }
-
-        // RECHERCHE D'IMAGES SUR PIXABAY (API LIBRE)
+        // RECHERCHE D'IMAGES SUR PIXABAY
         async function searchPixabay() {
-            let query = document.getElementById('pixabay-query').value;
-            let gallery = document.getElementById('pixabay-gallery');
-            if(!query) return;
+            let q = document.getElementById('search-input').value;
+            let resultsDiv = document.getElementById('pixabay-results');
+            if(!q) return;
 
-            gallery.innerHTML = "<div class='col-span-2 text-center text-xs text-slate-400 py-4'><i class='fa-solid fa-spinner animate-spin text-emerald-500 text-lg mb-1 block'></i>Recherche en cours...</div>";
+            resultsDiv.innerHTML = "<div class='col-span-2 text-center text-xs text-gray-400 py-6'><i class='fa-solid fa-circle-notch animate-spin text-emerald-500 text-lg mb-1 block'></i>Chargement...</div>";
             
-            // Note : Pour un déploiement massif en production, il est conseillé de masquer cette clé via un proxy,
-            // mais elle est ici configurée pour un fonctionnement immédiat et direct sur GitHub Pages.
-            let apiKey = "44243615-ca8b0022718e0df39a3ff70cf"; 
-            let url = `https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(query)}&image_type=photo&per_page=18&safesearch=true`;
+            let key = "44243615-ca8b0022718e0df39a3ff70cf"; // Clé prête à l'emploi
+            let url = `https://pixabay.com/api/?key=${key}&q=${encodeURIComponent(q)}&image_type=photo&per_page=16&safesearch=true`;
 
             try {
-                let response = await fetch(url);
-                let data = await response.json();
-                gallery.innerHTML = "";
+                let res = await fetch(url);
+                let data = await res.json();
+                resultsDiv.innerHTML = "";
 
                 if(data.hits.length === 0) {
-                    gallery.innerHTML = "<p class='text-xs text-slate-400 col-span-2 text-center py-4'>Aucun résultat trouvé.</p>";
+                    resultsDiv.innerHTML = "<p class='text-xs text-gray-400 col-span-2 text-center py-4'>Aucun visuel trouvé.</p>";
                     return;
                 }
 
                 data.hits.forEach(img => {
-                    let container = document.createElement('div');
-                    container.className = "relative group cursor-pointer overflow-hidden rounded-lg border border-slate-100 bg-slate-50 aspect-square";
-                    
-                    let el = document.createElement('img');
-                    el.src = img.previewURL;
-                    el.className = "w-full h-full object-cover transition duration-300 group-hover:scale-105";
-                    
-                    container.onclick = () => {
-                        fabric.Image.fromURL(img.largeImageURL, function(oImg) {
-                            oImg.scaleToWidth(300);
-                            canvas.add(oImg);
-                            canvas.centerObject(oImg);
-                            canvas.renderAll();
+                    let item = document.createElement('img');
+                    item.src = img.previewURL;
+                    item.className = "w-full h-24 object-cover rounded-lg border border-gray-100 cursor-pointer hover:opacity-90 active:scale-95 transition";
+                    item.onclick = () => {
+                        fabric.Image.fromURL(img.largeImageURL, function(fImg) {
+                            fImg.scaleToWidth(400);
+                            canvas.add(fImg);
+                            canvas.centerObject(fImg).renderAll();
                         }, { crossOrigin: 'anonymous' });
                     };
-
-                    container.appendChild(el);
-                    gallery.appendChild(container);
+                    resultsDiv.appendChild(item);
                 });
-            } catch (err) {
-                gallery.innerHTML = "<p class='text-xs text-red-500 col-span-2 text-center py-4'>Erreur de connexion à l'API Pixabay.</p>";
+            } catch(e) {
+                resultsDiv.innerHTML = "<p class='text-xs text-red-500 col-span-2 text-center'>Erreur API Pixabay.</p>";
             }
         }
 
-        // PANNEAU DE PROPRIÉTÉS DYNAMIQUES
-        function showProperties(obj) {
-            document.getElementById('properties-panel').classList.remove('hidden');
+        // INSPECTEUR ET PROPRIÉTÉS CONTEXTUELLES (STYLE APPLE INSPECTOR)
+        function inspectElement(obj) {
+            document.getElementById('empty-state-properties').classList.add('hidden');
+            document.getElementById('active-properties').classList.remove('hidden');
+
+            // Couleur
             if(obj.fill && typeof obj.fill === 'string' && obj.fill.startsWith('#')) {
-                document.getElementById('prop-color').value = obj.fill;
+                document.getElementById('prop-color-container').classList.remove('hidden');
+                document.getElementById('element-color').value = obj.fill;
+            } else {
+                document.getElementById('prop-color-container').classList.add('hidden');
             }
-            document.getElementById('prop-opacity').value = obj.opacity || 1;
-            document.getElementById('opacity-val').innerText = Math.round((obj.opacity || 1) * 100) + '%';
+
+            // Opacité
+            document.getElementById('element-opacity').value = obj.opacity || 1;
+            document.getElementById('opacity-label').innerText = Math.round((obj.opacity || 1)*100) + '%';
+
+            // Afficher options selon type
+            document.getElementById('text-properties').classList.add('hidden');
+            document.getElementById('image-properties').classList.add('hidden');
+
+            if(obj.type === 'i-text') {
+                document.getElementById('text-properties').classList.remove('hidden');
+            } else if(obj.type === 'image') {
+                document.getElementById('image-properties').classList.remove('hidden');
+            }
         }
 
-        function hideProperties() {
-            document.getElementById('properties-panel').classList.add('hidden');
+        function clearInspector() {
+            document.getElementById('empty-state-properties').classList.remove('hidden');
+            document.getElementById('active-properties').classList.add('hidden');
         }
 
-        function updateProperty(prop, value) {
-            let obj = canvas.getActiveObject();
-            if(obj) {
-                obj.set(prop, value);
+        function updateActiveProperty(prop, value) {
+            let active = canvas.getActiveObject();
+            if(active) {
+                active.set(prop, value);
                 canvas.renderAll();
-                saveState();
+                saveHistory();
             }
         }
 
-        // ACTIONS SUR LES OBJETS (ORDRE ET POSITION)
-        function changeOrder(action) {
-            let obj = canvas.getActiveObject();
-            if(!obj) return;
-            if(action === 'bringToFront') obj.bringToFront();
-            if(action === 'sendToBack') obj.sendToBack();
-            canvas.renderAll();
-            updateLayersList();
-            saveState();
-        }
+        // TEXT FORMATTING
+        function toggleTextFormat(style) {
+            let active = canvas.getActiveObject();
+            if(!active || active.type !== 'i-text') return;
 
-        function alignObject(action) {
-            let obj = canvas.getActiveObject();
-            if(!obj) return;
-            if(action === 'center') canvas.centerObject(obj);
-            canvas.renderAll();
-            saveState();
-        }
-
-        function deleteSelected() {
-            let obj = canvas.getActiveObject();
-            if(obj) {
-                canvas.remove(obj);
-                canvas.discardActiveObject();
-                canvas.renderAll();
-            }
-        }
-
-        // LISTE DES CALQUES DYNAMIQUE
-        function updateLayersList() {
-            let list = document.getElementById('layers-list');
-            list.innerHTML = "";
-            let objects = canvas.getObjects();
+            if(style === 'bold') active.set('fontWeight', active.fontWeight === 'bold' ? 'normal' : 'bold');
+            if(style === 'italic') active.set('fontStyle', active.fontStyle === 'italic' ? 'normal' : 'italic');
+            if(style === 'underline') active.set('underline', !active.underline);
             
+            canvas.renderAll();
+            saveHistory();
+        }
+
+        function setTextAlign(align) {
+            let active = canvas.getActiveObject();
+            if(active && active.type === 'i-text') {
+                active.set('textAlign', align);
+                canvas.renderAll();
+                saveHistory();
+            }
+        }
+
+        // FILTRES IMAGES FABRIC
+        function applyImageFilter(filterType) {
+            let active = canvas.getActiveObject();
+            if(!active || active.type !== 'image') return;
+
+            let filter;
+            if(filterType === 'grayscale') filter = new fabric.Image.filters.Grayscale();
+            if(filterType === 'sepia') filter = new fabric.Image.filters.Sepia();
+            if(filterType === 'invert') filter = new fabric.Image.filters.Invert();
+            if(filterType === 'blur') filter = new fabric.Image.filters.Blur({ blur: 0.3 });
+
+            active.filters.push(filter);
+            active.applyFilters();
+            canvas.renderAll();
+            saveHistory();
+        }
+
+        // DISPOSITION & ACTIONS EXTRA
+        function arrangeLayer(action) {
+            let active = canvas.getActiveObject();
+            if(!active) return;
+            if(action === 'front') active.bringToFront();
+            if(action === 'back') active.sendToBack();
+            canvas.renderAll();
+            refreshLayersList();
+            saveHistory();
+        }
+
+        function cloneSelected() {
+            let active = canvas.getActiveObject();
+            if(!active) return;
+            active.clone(function(cloned) {
+                cloned.set({ left: cloned.left + 20, top: cloned.top + 20 });
+                canvas.add(cloned).setActiveObject(cloned).renderAll();
+            });
+        }
+
+        function deleteActive() {
+            let active = canvas.getActiveObject();
+            if(active) {
+                canvas.remove(active);
+                canvas.discardActiveObject().renderAll();
+            }
+        }
+
+        // GENERATION DE LA PILE DE CALQUES (SIDEBAR)
+        function refreshLayersList() {
+            let container = document.getElementById('layers-container');
+            container.innerHTML = "";
+            let objects = canvas.getObjects();
+
             if(objects.length === 0) {
-                list.innerHTML = "<p class='text-xs text-slate-400 text-center py-2'>Aucun élément</p>";
+                container.innerHTML = "<p class='text-center text-xs text-gray-400 py-4'>Aucun élément</p>";
                 return;
             }
 
-            // Affichage inversé pour correspondre à l'ordre d'empilement (le plus haut en premier)
             for(let i = objects.length - 1; i >= 0; i--) {
                 let obj = objects[i];
                 let item = document.createElement('div');
-                item.className = "flex justify-between items-center px-3 py-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg text-xs font-medium text-slate-700 border border-slate-150 transition cursor-pointer";
+                item.className = "flex justify-between items-center text-xs font-medium px-3 py-2 bg-gray-50 hover:bg-emerald-50 border border-gray-100 rounded-xl cursor-pointer transition";
                 
-                let typeName = obj.type === 'i-text' ? 'Texte' : (obj.type.charAt(0).toUpperCase() + obj.type.slice(1));
-                item.innerHTML = `<span><i class="fa-solid fa-cube text-slate-400 mr-2"></i>${typeName} #${i+1}</span>`;
+                let readableName = obj.type === 'i-text' ? 'Texte' : (obj.type === 'rect' ? 'Rectangle' : (obj.type === 'circle' ? 'Cercle' : 'Image'));
+                item.innerHTML = `<span><i class="fa-solid fa-layer-group text-gray-400 mr-2"></i>${readableName}</span>`;
                 
-                item.onclick = () => {
-                    canvas.setActiveObject(obj);
-                    canvas.renderAll();
-                };
-                list.appendChild(item);
+                item.onclick = () => { canvas.setActiveObject(obj).renderAll(); };
+                container.appendChild(item);
             }
         }
 
-        // MOTEUR D'HISTORIQUE (UNDO / REDO)
-        function saveState() {
-            if (mods < stateHistory.length) {
-                stateHistory = stateHistory.slice(0, mods + 1);
+        // MOTEUR HISTORIQUE
+        function saveHistory() {
+            if(indexHistory < historyStates.length - 1) {
+                historyStates = historyStates.slice(0, indexHistory + 1);
             }
-            stateHistory.push(JSON.stringify(canvas));
-            mods = stateHistory.length - 1;
+            historyStates.push(JSON.stringify(canvas));
+            indexHistory = historyStates.length - 1;
         }
 
         function undo() {
-            if (mods > 0) {
-                mods--;
-                canvas.loadFromJSON(stateHistory[mods], function() {
-                    canvas.renderAll();
-                    updateLayersList();
-                });
+            if(indexHistory > 0) {
+                indexHistory--;
+                canvas.loadFromJSON(historyStates[indexHistory], () => { canvas.renderAll(); refreshLayersList(); });
             }
         }
 
         function redo() {
-            if (mods < stateHistory.length - 1) {
-                mods++;
-                canvas.loadFromJSON(stateHistory[mods], function() {
-                    canvas.renderAll();
-                    updateLayersList();
-                });
+            if(indexHistory < historyStates.length - 1) {
+                indexHistory++;
+                canvas.loadFromJSON(historyStates[indexHistory], () => { canvas.renderAll(); refreshLayersList(); });
             }
         }
 
         function clearCanvas() {
-            if(confirm("Voulez-vous vraiment vider tout votre plan de travail ?")) {
+            if(confirm("Créer un nouveau document vide ?")) {
                 canvas.clear();
-                canvas.backgroundColor = '#ffffff';
-                canvas.renderAll();
-                saveState();
+                canvas.setBackgroundColor('#ffffff', canvas.renderAll.bind(canvas));
+                saveHistory();
             }
         }
 
-        // EXPORTATION FINALE PNG
+        // EXPORTATION PNG DE HAUTE QUALITÉ
         function exportPNG() {
-            // Désélectionner l'objet actif pour ne pas exporter les bordures d'édition
-            canvas.discardActiveObject();
-            canvas.renderAll();
-
-            let dataURL = canvas.toDataURL({
-                format: 'png',
-                quality: 1.0
-            });
-            
-            let link = document.createElement('a');
-            link.download = `air-design-${Date.now()}.png`;
-            link.href = dataURL;
-            link.click();
+            canvas.discardActiveObject().renderAll();
+            let dataURL = canvas.toDataURL({ format: 'png', quality: 1.0 });
+            let downloadLink = document.createElement('a');
+            downloadLink.download = `air-design-${Date.now()}.png`;
+            downloadLink.href = dataURL;
+            downloadLink.click();
         }
     </script>
 </body>
